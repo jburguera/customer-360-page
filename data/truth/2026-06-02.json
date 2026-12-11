@@ -1,0 +1,51 @@
+{
+  "accounts": 450,
+  "control_totals": {
+    "pos": {
+      "amount_eur": "1557383.38",
+      "count": 1000
+    },
+    "webshop": {
+      "amount_eur": "2086476.31",
+      "count": 1400
+    }
+  },
+  "duplicated_person_id": "P00056",
+  "expected_failed_checks": [
+    "G2_unique_person",
+    "G4_reconciliation",
+    "G5_freshness"
+  ],
+  "extracted_at": "2026-05-30T02:00:00Z",
+  "persons_rows": 301,
+  "persons_unique": 300,
+  "reconciliation_diff_eur": "21222.57",
+  "reconciliation_diff_sales": 12,
+  "removed_sale_keys": [
+    "S000200",
+    "S000376",
+    "S000422",
+    "S000719",
+    "S000755",
+    "S000824",
+    "S000902",
+    "S001063",
+    "S001876",
+    "S001888",
+    "S001952",
+    "S002386"
+  ],
+  "sales_anonymous": 150,
+  "sales_by_system": {
+    "pos": {
+      "amount_eur": "1557383.38",
+      "count": 1000
+    },
+    "webshop": {
+      "amount_eur": "2065253.74",
+      "count": 1388
+    }
+  },
+  "sales_rows": 2388,
+  "snapshot": "2026-06-02"
+}

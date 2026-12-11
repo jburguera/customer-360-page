@@ -1,4 +1,4 @@
-"""Command line entry point. Commands are declared now and implemented in later blocks."""
+"""Command line entry point. Commands not yet implemented say so and exit with 2."""
 
 import argparse
 
@@ -18,7 +18,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sub = parser.add_subparsers(dest="command", metavar="command")
     for name, help_text in COMMANDS.items():
-        sub.add_parser(name, help=help_text)
+        cmd = sub.add_parser(name, help=help_text)
+        if name == "generate":
+            cmd.add_argument("--out", default="data", help="output folder (default: data)")
     return parser
 
 
@@ -27,6 +29,11 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
     if args.command is None:
         parser.print_help()
+        return 0
+    if args.command == "generate":
+        from generator.generate import generate
+
+        print(f"wrote {generate(args.out)}")
         return 0
     print(f"'{args.command}' is not implemented yet.")
     return 2
