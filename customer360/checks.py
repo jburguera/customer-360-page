@@ -1,10 +1,11 @@
-"""Data checks G1 to G6 on a loaded extract. G7 and G8 look at the built page and live elsewhere.
+"""Data checks G1 to G6 on a loaded extract, and page checks G7 and G8 on the built candidate page.
 
 Every check runs even if an earlier one failed. Each returns a dict with `code`, `result`
 ("pass" or "fail") and a readable `detail`.
 """
 
 import json
+import re
 from datetime import datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
@@ -18,6 +19,9 @@ EXPECTED_COLUMNS = {
 }
 MAX_AGE = timedelta(hours=26)
 MAX_DROP = Decimal("0.05")
+MAX_PAGE_BYTES = 5_000_000  # 5 MB
+FULL_TAX_ID = re.compile(r"\b\d{8}[A-Z]\b")
+NINE_DIGITS = re.compile(r"\d{9}")
 
 
 def _result(code, ok, detail, **extra):
@@ -129,6 +133,30 @@ def run_data_checks(con, now, previous_persons=None):
         except Exception as exc:  # noqa: BLE001 - any error means the data is not fit to publish
             results.append(_result(code, False, f"could not run: {exc}"))
     return results
+
+
+def g7_privacy(html):
+    # The detail gives counts only: repeating the leaked values in the report would leak them again.
+    tax, digits = len(FULL_TAX_ID.findall(html)), len(NINE_DIGITS.findall(html))
+    ok = not tax and not digits
+    detail = "no full tax id and no run of 9 digits" if ok else (
+        f"{tax} full tax id(s) and {digits} run(s) of 9 digits found in the page")
+    return _result("G7_privacy", ok, detail)
+
+
+def g8_size(page_bytes):
+    size = len(page_bytes)
+    return _result("G8_size", size <= MAX_PAGE_BYTES,
+                   f"page is {size / 1_000_000:.2f} MB (limit 5 MB)", bytes=size)
+
+
+def run_page_checks(page_path):
+    """Run G7 and G8 on the candidate page. A missing or unreadable page fails both."""
+    try:
+        data = Path(page_path).read_bytes()
+    except OSError as exc:
+        return [_result(code, False, f"could not run: {exc}") for code in ("G7_privacy", "G8_size")]
+    return [g7_privacy(data.decode("utf-8", errors="replace")), g8_size(data)]
 
 
 def figures(con):

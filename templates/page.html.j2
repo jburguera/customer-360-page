@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="es" data-snapshot="{{ head.snapshot }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ficha de clientes · {{ head.date }}</title>
+<style>
+  :root { --ink: #1a1a1a; --muted: #555; --line: #d6d6d6; --bg: #fafafa; --card: #fff; --accent: #0b5cad; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  header, main { max-width: 64rem; margin: 0 auto; padding: 1rem; }
+  header { border-bottom: 1px solid var(--line); }
+  h1 { font-size: 1.4rem; margin: 0 0 .5rem; }
+  h2 { font-size: 1.2rem; margin: 0 0 .25rem; }
+  h3 { font-size: 1rem; margin: 1.25rem 0 .5rem; }
+  .stats { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; margin: 0; }
+  .stats div { display: flex; flex-direction: column; }
+  .stats dt { color: var(--muted); font-size: .85rem; }
+  .stats dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+  label { display: block; font-weight: 600; margin-bottom: .25rem; }
+  input[type=search] { width: 100%; padding: .6rem .75rem; font: inherit; border: 1px solid #888; border-radius: .4rem; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .layout { display: grid; gap: 1rem; margin-top: 1rem; }
+  @media (min-width: 48rem) { .layout { grid-template-columns: 18rem 1fr; align-items: start; } }
+  #results { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: .4rem; background: var(--card); max-height: 70vh; overflow: auto; }
+  #results button { display: block; width: 100%; text-align: left; padding: .5rem .75rem; border: 0; border-bottom: 1px solid var(--line); background: none; font: inherit; color: inherit; cursor: pointer; }
+  #results button:hover, #results button[aria-current=true] { background: #e8f0fa; }
+  #results small { display: block; color: var(--muted); }
+  .note { color: var(--muted); font-size: .9rem; margin: .5rem 0; }
+  #card { background: var(--card); border: 1px solid var(--line); border-radius: .4rem; padding: 1rem; min-height: 8rem; }
+  #card dl { display: grid; grid-template-columns: max-content 1fr; gap: .25rem 1rem; margin: 0; }
+  #card dt { color: var(--muted); }
+  #card dd { margin: 0; overflow-wrap: anywhere; }
+  table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+  th, td { text-align: left; padding: .35rem .5rem; border-bottom: 1px solid var(--line); }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .scroll { overflow-x: auto; }
+  footer { max-width: 64rem; margin: 0 auto; padding: 1rem; color: var(--muted); font-size: .85rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Ficha de clientes · Ciclos Ejemplo</h1>
+  <dl class="stats">
+    <div><dt>Datos del</dt><dd>{{ head.date }}</dd></div>
+    <div><dt>Personas</dt><dd>{{ head.persons }}</dd></div>
+    <div><dt>Ventas</dt><dd>{{ head.sales }}</dd></div>
+    <div><dt>Importe total</dt><dd>{{ head.amount }}</dd></div>
+  </dl>
+</header>
+<main>
+  <label for="q">Buscar por nombre, correo o identificador</label>
+  <input id="q" type="search" autocomplete="off" placeholder="Ej.: García, P00052 o nombre@correo.example">
+  <p class="note" id="count" aria-live="polite"></p>
+  <div class="layout">
+    <ul id="results" aria-label="Personas encontradas"></ul>
+    <section id="card" aria-live="polite" tabindex="-1">
+      <p class="note">Elige una persona de la lista.</p>
+    </section>
+  </div>
+</main>
+<footer>Datos sintéticos de demostración. Correo, teléfono y documento van enmascarados.</footer>
+
+<script type="application/json" id="data">{{ persons|tojson }}</script>
+<script>
+(function () {
+  "use strict";
+  var people = JSON.parse(document.getElementById("data").textContent);
+  var MAX_SHOWN = 50;
+  var SYSTEMS = { webshop: "Tienda online", pos: "Mostrador", erp: "ERP" };
+  var KINDS = { order: "Pedido", sale: "Venta", repair: "Reparación" };
+  var money = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" });
+
+  // Lowercase and drop accents, so "garcia" finds "García".
+  function fold(text) {
+    return (text || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  }
+  // Same 32-bit FNV-1a fingerprint as customer360/mask.py: lets a full email find its person.
+  function emailKey(text) {
+    var bytes = new TextEncoder().encode(text.trim().toLowerCase());
+    var h = 0x811c9dc5;
+    for (var i = 0; i < bytes.length; i++) { h = Math.imul(h ^ bytes[i], 0x01000193) >>> 0; }
+    return ("0000000" + h.toString(16)).slice(-8);
+  }
+  people.forEach(function (p) { p._text = fold(p.name + " " + p.id + " " + p.email); });
+
+  function el(tag, text, cls) {
+    var node = document.createElement(tag);
+    if (text !== undefined && text !== null) { node.textContent = text; }
+    if (cls) { node.className = cls; }
+    return node;
+  }
+  function day(iso) { return iso ? iso.slice(0, 10).split("-").reverse().join("/") : "—"; }
+  function row(cells, numeric) {
+    var tr = el("tr");
+    cells.forEach(function (c, i) { tr.appendChild(el("td", c, numeric.indexOf(i) >= 0 ? "num" : "")); });
+    return tr;
+  }
+  function table(headers, rows, numeric) {
+    var wrap = el("div", null, "scroll"), t = el("table"), head = el("tr"), body = el("tbody");
+    headers.forEach(function (h, i) { head.appendChild(el("th", h, numeric.indexOf(i) >= 0 ? "num" : "")); });
+    var thead = el("thead"); thead.appendChild(head); t.appendChild(thead);
+    rows.forEach(function (r) { body.appendChild(row(r, numeric)); });
+    t.appendChild(body); wrap.appendChild(t);
+    return wrap;
+  }
+  function facts(pairs) {
+    var dl = el("dl");
+    pairs.forEach(function (p) { dl.appendChild(el("dt", p[0])); dl.appendChild(el("dd", p[1])); });
+    return dl;
+  }
+
+  var card = document.getElementById("card");
+  function show(p) {
+    card.replaceChildren();
+    card.appendChild(el("h2", p.name));
+    card.appendChild(el("p", p.id + " · cliente desde " + day(p.first_seen), "note"));
+
+    card.appendChild(el("h3", "Contacto"));
+    card.appendChild(facts([["Correo", p.email], ["Teléfono", p.phone], ["Documento", p.tax_id],
+                            ["Código postal", p.postal_code]]));
+
+    card.appendChild(el("h3", "Cuentas"));
+    card.appendChild(table(["Sistema", "Cuenta", "Alta"],
+      p.accounts.map(function (a) { return [SYSTEMS[a.system] || a.system, a.id, day(a.created)]; }), []));
+
+    card.appendChild(el("h3", "Totales"));
+    card.appendChild(facts([
+      ["Ventas", String(p.sales_count)],
+      ["Importe", money.format(Number(p.sales_amount_eur))],
+      ["Primera compra", day(p.first_sale)],
+      ["Última compra", day(p.last_sale)],
+      ["Compra en más de un sistema", p.multi_system ? "Sí" : "No"]
+    ]));
+
+    card.appendChild(el("h3", "Últimas " + p.last_sales.length + " ventas"));
+    if (p.last_sales.length) {
+      card.appendChild(table(["Fecha", "Sistema", "Tipo", "Importe"],
+        p.last_sales.map(function (s) {
+          return [day(s.at), SYSTEMS[s.system] || s.system, KINDS[s.kind] || s.kind, money.format(Number(s.amount))];
+        }), [3]));
+    } else {
+      card.appendChild(el("p", "Sin ventas.", "note"));
+    }
+  }
+
+  var list = document.getElementById("results"), count = document.getElementById("count");
+  function search() {
+    var raw = document.getElementById("q").value, q = fold(raw.trim()), key = emailKey(raw);
+    var hits = people.filter(function (p) {
+      return !q || p._text.indexOf(q) >= 0 || (raw.indexOf("@") >= 0 && p.email_key === key);
+    });
+    list.replaceChildren();
+    hits.slice(0, MAX_SHOWN).forEach(function (p) {
+      var li = el("li"), b = el("button");
+      b.type = "button";
+      b.appendChild(document.createTextNode(p.name));
+      b.appendChild(el("small", p.id + " · " + p.email));
+      b.addEventListener("click", function () {
+        list.querySelectorAll("button[aria-current]").forEach(function (o) { o.removeAttribute("aria-current"); });
+        b.setAttribute("aria-current", "true");
+        show(p);
+        card.focus();
+      });
+      li.appendChild(b); list.appendChild(li);
+    });
+    count.textContent = hits.length + (hits.length === 1 ? " persona" : " personas") +
+      (hits.length > MAX_SHOWN ? " (se muestran " + MAX_SHOWN + ")" : "");
+  }
+  document.getElementById("q").addEventListener("input", search);
+  search();
+})();
+</script>
+</body>
+</html>
