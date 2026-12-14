@@ -8,6 +8,7 @@ import hashlib
 import json
 import re
 import shutil
+import subprocess
 from datetime import datetime
 from pathlib import Path
 
@@ -141,6 +142,20 @@ def test_page_shape(demo):
     assert len(people) == 320 and all(len(p["last_sales"]) <= 20 for p in people)
     assert '<html lang="es" data-snapshot="2026-06-03">' in html
     assert "3.884.843,42 €" in html  # header total, night 3
+
+
+def test_page_amounts_always_have_thousands_dot():
+    """Run the page's own money() with node: 2935.23 must read 2.935,23 € (SPEC 7.1)."""
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node not installed")
+    template = (ROOT / "templates" / "page.html.j2").read_text(encoding="utf-8")
+    func = re.search(r"  function money\(amount\) \{.*?\n  \}\n", template, re.S).group(0)
+    cases = {"5.00": "5,00 €", "999.99": "999,99 €", "2935.23": "2.935,23 €",
+             "22275.02": "22.275,02 €", "3884843.42": "3.884.843,42 €"}
+    script = func + f"console.log(JSON.stringify({json.dumps(list(cases))}.map(money)));"
+    out = subprocess.run([node, "-e", script], capture_output=True, text=True, check=True).stdout
+    assert json.loads(out) == list(cases.values())
 
 
 # --- escaping ----------------------------------------------------------------------------

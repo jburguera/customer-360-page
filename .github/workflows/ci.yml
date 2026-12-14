@@ -1,0 +1,20 @@
+# Runs the whole demo on every push and pull request: setup, then data, tests, demo and results.
+# Written as part of the project; it has not been run on a CI server.
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  all:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: make setup
+      - run: make all
+      # A second run must leave the repository unchanged (same data, same docs/results.md).
+      - run: git status --porcelain && test -z "$(git status --porcelain)"

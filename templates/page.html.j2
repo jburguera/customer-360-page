@@ -69,7 +69,11 @@
   var MAX_SHOWN = 50;
   var SYSTEMS = { webshop: "Tienda online", pos: "Mostrador", erp: "ERP" };
   var KINDS = { order: "Pedido", sale: "Venta", repair: "Reparación" };
-  var money = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" });
+  // "2935.23" -> "2.935,23 €". Not Intl.NumberFormat: in Spanish it skips the dot on 4-digit amounts.
+  function money(amount) {
+    var parts = String(amount).split(".");
+    return parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ".") + "," + (parts[1] || "00") + " €";
+  }
 
   // Lowercase and drop accents, so "garcia" finds "García".
   function fold(text) {
@@ -127,7 +131,7 @@
     card.appendChild(el("h3", "Totales"));
     card.appendChild(facts([
       ["Ventas", String(p.sales_count)],
-      ["Importe", money.format(Number(p.sales_amount_eur))],
+      ["Importe", money(p.sales_amount_eur)],
       ["Primera compra", day(p.first_sale)],
       ["Última compra", day(p.last_sale)],
       ["Compra en más de un sistema", p.multi_system ? "Sí" : "No"]
@@ -137,7 +141,7 @@
     if (p.last_sales.length) {
       card.appendChild(table(["Fecha", "Sistema", "Tipo", "Importe"],
         p.last_sales.map(function (s) {
-          return [day(s.at), SYSTEMS[s.system] || s.system, KINDS[s.kind] || s.kind, money.format(Number(s.amount))];
+          return [day(s.at), SYSTEMS[s.system] || s.system, KINDS[s.kind] || s.kind, money(s.amount)];
         }), [3]));
     } else {
       card.appendChild(el("p", "Sin ventas.", "note"));
@@ -169,6 +173,8 @@
   }
   document.getElementById("q").addEventListener("input", search);
   search();
+  var linked = people.filter(function (p) { return "#" + p.id === location.hash; })[0];
+  if (linked) { show(linked); }
 })();
 </script>
 </body>
