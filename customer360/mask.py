@@ -1,4 +1,4 @@
-"""Masking of contact data. The page only ever receives the masked values (SPEC 7.1)."""
+"""Masking of contact data. The page only ever receives the masked values."""
 
 DOT = "•"
 

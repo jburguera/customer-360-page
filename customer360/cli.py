@@ -170,5 +170,5 @@ def main(argv=None) -> int:
         report = nightly(args.snapshot, args.now, args.extracts, args.build_dir, args.site_dir)
     _print_report(report, args.build_dir)
     print(f"PUBLISHED to {Path(args.site_dir) / 'index.html'}" if report["published"] else
-          f"BLOCKED: {', '.join(report['failed'])} — site/ left untouched")
+          f"BLOCKED: {', '.join(report['failed'])} (site/ left untouched)")
     return 0 if report["published"] else 1

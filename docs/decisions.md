@@ -28,7 +28,7 @@ El precio es el tamaño: todos los datos van dentro. Con 320 personas pesa unos 
 
 El proyecto enseña cómo se haría con datos reales, y con datos reales el correo, el teléfono y el documento completos no deben estar en una página que se reparte. Si se enmascarara solo "cuando los datos sean de verdad", esa parte nunca estaría probada.
 
-El dato completo no llega nunca al HTML: se enmascara antes de pintar la página. G7 lo comprueba al final buscando documentos enteros o 9 cifras seguidas, por si algún cambio futuro se lo salta. Para poder buscar por correo sin guardarlo, la página lleva una huella corta de cada correo y calcula la misma huella con lo que se escribe en el buscador.
+El dato completo no llega nunca al HTML: se enmascara antes de pintar la página. G7 lo comprueba al final buscando correos y documentos enteros, o 9 cifras seguidas (un teléfono), por si algún cambio futuro se lo salta. Para poder buscar por correo sin guardarlo, la página lleva una huella corta de cada correo y calcula la misma huella con lo que se escribe en el buscador.
 
 Los datos van en un bloque `<script type="application/json">` con un filtro que escapa `<`, `>` y `&`, y la plantilla escapa el texto: un nombre con `</script>` no rompe la página (hay un test).
 
@@ -48,4 +48,3 @@ Los CSV se leen como texto, para no perder ceros iniciales, y los importes se su
 - El código postal se muestra entero.
 - No hay control de acceso: la página es un fichero, y quien lo tenga lo ve todo.
 - La página solo se ha visto en un navegador (la captura de `docs/screenshot.png`); la parte que formatea importes tiene su propio test.
-- El fichero de integración continua está escrito pero no se ha ejecutado en ningún servidor.

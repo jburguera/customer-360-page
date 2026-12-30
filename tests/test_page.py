@@ -1,4 +1,4 @@
-"""Masking, the candidate page, G7 and G8, and the three nights published in a row (SPEC 7 and 8).
+"""Masking, the candidate page, G7 and G8, and the three nights published in a row.
 
 Folders live under build/test_page, inside the repo, so the real build/ and site/ are never touched.
 """
@@ -44,7 +44,7 @@ def failed_codes(report):
     return [r["code"] for r in report["checks"] if r["result"] == "fail"]
 
 
-# --- masking (SPEC 7.1) ----------------------------------------------------------------
+# --- masking ----------------------------------------------------------------
 
 def test_masking():
     assert mask_email("alondra.colom@mail.example") == "a•••@mail.example"
@@ -58,7 +58,7 @@ def test_email_key_is_fnv1a_and_ignores_case_and_spaces():
     assert email_key(" A@B.example ") == email_key("a@b.example")
 
 
-# --- the three nights in a row (SPEC 8) ------------------------------------------------
+# --- the three nights in a row ------------------------------------------------
 
 @pytest.fixture(scope="module")
 def demo():
@@ -76,7 +76,7 @@ def demo():
     return out
 
 
-def test_section_8_figures(demo):
+def test_figures_of_each_night(demo):
     with open(ROOT / "tests" / "expected_figures.csv", newline="", encoding="utf-8") as f:
         expected = {row.pop("figure"): row for row in csv.DictReader(f)}
     for night in NIGHTS:
@@ -141,11 +141,11 @@ def test_page_shape(demo):
     people = page_data(html)
     assert len(people) == 320 and all(len(p["last_sales"]) <= 20 for p in people)
     assert '<html lang="es" data-snapshot="2026-06-03">' in html
-    assert "3.884.843,42 €" in html  # header total, night 3
+    assert "1.386.058,96 €" in html  # header total, night 3
 
 
 def test_page_amounts_always_have_thousands_dot():
-    """Run the page's own money() with node: 2935.23 must read 2.935,23 € (SPEC 7.1)."""
+    """Run the page's own money() with node: 2935.23 must read 2.935,23 €."""
     node = shutil.which("node")
     if not node:
         pytest.skip("node not installed")
@@ -175,7 +175,7 @@ def test_name_with_script_tag_cannot_break_the_page():
     assert page_data(html)[0]["name"] == evil
 
 
-# --- G7 and G8 fail on their own (SPEC 8) --------------------------------------------------
+# --- G7 and G8 fail on their own --------------------------------------------------
 
 def _night1_with(build_dir, site_dir, change_page=None):
     check(N1, at(N1), EXTRACTS, build_dir, site_dir)
@@ -198,6 +198,19 @@ def test_g7_full_tax_id_is_caught():
     from customer360.checks import g7_privacy
     assert g7_privacy('{"tax_id": "99959937M"}')["result"] == "fail"
     assert g7_privacy('{"tax_id": "•••••937M"}')["result"] == "pass"
+
+
+def test_g7_unmasked_email_fails_alone(monkeypatch):
+    monkeypatch.setattr(customer360.build, "mask_email", lambda email: email)
+    build_dir, site_dir = fresh("g7_email_build"), fresh("g7_email_site")
+    report = _night1_with(build_dir, site_dir)
+    assert failed_codes(report) == ["G7_privacy"] and not site_dir.exists()
+
+
+def test_g7_full_email_is_caught():
+    from customer360.checks import g7_privacy
+    assert g7_privacy('{"email": "alondra.colom@mail.example"}')["result"] == "fail"
+    assert g7_privacy('{"email": "a•••@mail.example"}')["result"] == "pass"
 
 
 def test_g8_page_over_5_mb_fails_alone():

@@ -1,4 +1,4 @@
-"""Write docs/results.md from what `make demo` left in build/ and site/ (SPEC 8).
+"""Write docs/results.md from what `make demo` left in build/ and site/.
 
 Compares every figure with tests/expected_figures.csv and the truth files, writes the
 results page either way, and exits with 1 if anything is off. The text depends only on
@@ -16,6 +16,18 @@ ROOT = Path(__file__).resolve().parent.parent
 BUILD, SITE, TRUTH = ROOT / "build", ROOT / "site", ROOT / "data" / "truth"
 NIGHTS = ["2026-06-01", "2026-06-02", "2026-06-03"]
 OUT = ROOT / "docs" / "results.md"
+LABELS = {
+    "persons_rows": "Filas de personas",
+    "persons_unique": "Personas distintas",
+    "accounts": "Cuentas",
+    "sales_rows": "Ventas",
+    "sales_anonymous": "Ventas sin cliente identificado",
+    "checks_failed": "Comprobaciones que fallan",
+    "failed_codes": "Cuáles",
+    "reconciliation_diff_sales": "Ventas que faltan",
+    "published": "Se publica",
+    "nightly_exit_code": "Código de salida de la orden",
+}
 
 
 def read_jsonl(path):
@@ -23,7 +35,7 @@ def read_jsonl(path):
 
 
 def eur(text):
-    """'22275.02' -> '22.275,02 €' (Spanish format, as on the page)."""
+    """'8953.73' -> '8.953,73 €' (Spanish format, as on the page)."""
     whole, cents = text.split(".")
     return f"{int(whole):,}".replace(",", ".") + f",{cents} €"
 
@@ -42,7 +54,7 @@ def main():
     html = (SITE / "index.html").read_text(encoding="utf-8")
     problems = []
 
-    # 1. The section 8 table. The exit code is 0 when published and 1 when blocked (cli.main).
+    # 1. The figures of each night. The exit code is 0 when published and 1 when blocked (cli.main).
     got = {}
     for n, r in reports.items():
         g4 = next(c for c in r["checks"] if c["code"] == "G4_reconciliation")
@@ -61,9 +73,9 @@ def main():
             ok = got[n].get(figure) == want[n]
             problems += [] if ok else [f"{figure} {n}: expected {want[n]}, got {got[n].get(figure)}"]
             cells.append(want[n] if ok else f"**{got[n].get(figure)}** (esperado {want[n]})")
-        rows.append(f"| `{figure}` | " + " | ".join(cells) + " |")
+        rows.append(f"| {LABELS[figure]} | " + " | ".join(cells) + " |")
 
-    # 2. The other section 8 facts.
+    # 2. Facts that involve more than one file.
     truth2 = json.loads((TRUTH / "2026-06-02.json").read_text(encoding="utf-8"))
     g4_2 = next(c for c in reports["2026-06-02"]["checks"] if c["code"] == "G4_reconciliation")
     live_sha = hashlib.sha256(html.encode("utf-8")).hexdigest()
@@ -109,7 +121,7 @@ def main():
         "Escrito por `scripts/write_results.py` tras `make demo`: las tres noches seguidas sobre un `site/` vacío.",
         "No lo edites a mano.",
         "",
-        "## Cifras del apartado 8",
+        "## Cifras de cada noche",
         "",
         "| Cifra | Noche 1 (2026-06-01) | Noche 2 (2026-06-02) | Noche 3 (2026-06-03) |",
         "|---|---|---|---|",

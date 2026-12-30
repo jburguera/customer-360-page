@@ -1,4 +1,4 @@
-"""Checks on the synthetic extracts. Expected counts are written here by hand from SPEC 5.2,
+"""Checks on the synthetic extracts. Expected counts are written here by hand,
 never read from the truth files, so a generator bug cannot hide behind its own output."""
 
 import csv
@@ -53,7 +53,7 @@ def accounts_per_person(accounts):
     return Counter(Counter(a["person_id"] for a in accounts).values())
 
 
-# --- counts (SPEC 5.2) -------------------------------------------------------------
+# --- counts -------------------------------------------------------------
 
 @pytest.mark.parametrize("night", NIGHTS)
 def test_files_and_counts(night):

@@ -1,4 +1,4 @@
-"""Per-person data and the candidate page (SPEC 7.1).
+"""Per-person data and the candidate page.
 
 Everything is read from the DuckDB tables that load.py created. Amounts are summed as
 DECIMAL(12,2) and travel to the page as strings, so no cent is lost on the way.

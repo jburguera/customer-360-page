@@ -1,4 +1,4 @@
-"""Atomic publication of the candidate page, its history and the two logs (SPEC 7.2)."""
+"""Atomic publication of the candidate page, its history and the two logs."""
 
 import hashlib
 import json

@@ -2,9 +2,11 @@
 
 > **Notice:** every piece of data in this project is synthetic, produced by the repository itself. There is no data about real people or real companies. *Versión en español: [README.md](README.md).*
 
-A single page with the record of every customer of a made-up company, Ciclos Ejemplo: contact details, their accounts in each system and what they bought. It is built every night and **only published if the data passes eight checks**.
+**What it does:** every night it builds a page with the record of each customer of a made-up company, Ciclos Ejemplo (contact details, accounts in each system and purchases), and **publishes it only if the data passes eight checks**.
 
-This project shows the clean customer record that `customer-identity-resolution` builds.
+**Built with:** Python, DuckDB, SQL, Jinja2, plain HTML and JavaScript, pytest and GitHub Actions.
+
+**What it shows:** quality checks that block a bad release, sales reconciled to the cent, personal data protection, and publishing with no half-written pages.
 
 ![The published page, with one person's record open](docs/screenshot.png)
 
@@ -52,7 +54,7 @@ The rule here: **yesterday's correct data beats today's wrong data.** If anythin
 | G4 | Sales count and amount match, to the cent, what each source system reports |
 | G5 | The extract is less than 26 hours old |
 | G6 | Persons do not drop more than 5 % against the last publication |
-| G7 | The page carries no full tax id or phone number |
+| G7 | The page carries no full email, tax id or phone number |
 | G8 | The page weighs less than 5 MB |
 
 ## How to run it
@@ -81,7 +83,17 @@ Other targets: `make demo` (just the three nights), `make test`, `make screensho
 | 2026-06-02 | Broken night: one repeated person, 12 missing sales, a 3-day-old extract | G2, G4 and G5 fail. **Blocked**: night 1's page stays live |
 | 2026-06-03 | Normal night with new customers: 320 persons, 2,560 sales | All 8 pass. **Published** |
 
-On night 2, G4 finds exactly the 12 missing sales and their amount, €21,222.57. Every figure, checked against what is expected, is in [docs/results.md](docs/results.md) (in Spanish), written by a script after each demo.
+On night 2, G4 finds exactly the 12 missing sales and their amount, €10,520.17. Every figure, checked against what is expected, is in [docs/results.md](docs/results.md) (in Spanish), written by a script after each demo.
+
+## The three projects
+
+They form a series about the same made-up company, Ciclos Ejemplo. Each one brings its own synthetic data and runs on its own, without the others.
+
+| | Project | What it does |
+|---|---|---|
+| 1 | [customer-identity-resolution](https://github.com/jburguera/customer-identity-resolution) | Joins duplicate accounts and builds one record per person |
+| 2 | [warehouse-writeback](https://github.com/jburguera/warehouse-writeback) | Sends the corrected data back to the source systems |
+| 3 | **customer-360-page** (this project) | Shows each customer's record, if the night's data can be trusted |
 
 ## Limits
 

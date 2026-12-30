@@ -22,6 +22,7 @@ MAX_DROP = Decimal("0.05")
 MAX_PAGE_BYTES = 5_000_000  # 5 MB
 FULL_TAX_ID = re.compile(r"\b\d{8}[A-Z]\b")
 NINE_DIGITS = re.compile(r"\d{9}")
+FULL_EMAIL = re.compile(r"[\w.+-]@[\w-]+\.\w+")  # a masked one has a dot (•) right before the @
 
 
 def _result(code, ok, detail, **extra):
@@ -92,7 +93,7 @@ def g4_reconciliation(con):
     diff_eur = sum((r[2] for r in rows), Decimal("0.00"))
     off = [f"{s}: {n} sales, {e} EUR" for s, n, e in rows if n or e]
     ok = not off
-    detail = "every system matches its control total" if ok else "control minus extract — " + "; ".join(off)
+    detail = "every system matches its control total" if ok else "control total minus extract, " + "; ".join(off)
     return _result("G4_reconciliation", ok, detail,
                    diff_sales=diff_sales, diff_eur=str(diff_eur.quantize(Decimal("0.01"))))
 
@@ -102,7 +103,7 @@ def g5_freshness(con, now):
     extracted = datetime.fromisoformat(raw)
     age = now - extracted
     hours = age.total_seconds() / 3600
-    ok = age <= MAX_AGE
+    ok = timedelta(0) <= age <= MAX_AGE  # an extract dated in the future is not to be trusted
     return _result("G5_freshness", ok, f"extract is {hours:.1f} h old (limit 26 h)", age_hours=round(hours, 1))
 
 
@@ -137,10 +138,11 @@ def run_data_checks(con, now, previous_persons=None):
 
 def g7_privacy(html):
     # The detail gives counts only: repeating the leaked values in the report would leak them again.
-    tax, digits = len(FULL_TAX_ID.findall(html)), len(NINE_DIGITS.findall(html))
-    ok = not tax and not digits
-    detail = "no full tax id and no run of 9 digits" if ok else (
-        f"{tax} full tax id(s) and {digits} run(s) of 9 digits found in the page")
+    html = html.replace("\\u2022", "•")  # inside the page's JSON the masking dot comes escaped
+    tax, digits, emails = (len(p.findall(html)) for p in (FULL_TAX_ID, NINE_DIGITS, FULL_EMAIL))
+    ok = not (tax or digits or emails)
+    detail = "no full tax id, email or run of 9 digits" if ok else (
+        f"{tax} full tax id(s), {emails} email(s) and {digits} run(s) of 9 digits found in the page")
     return _result("G7_privacy", ok, detail)
 
 
@@ -160,7 +162,7 @@ def run_page_checks(page_path):
 
 
 def figures(con):
-    """Headline counts for the report (SPEC section 8)."""
+    """Headline counts for the report."""
     q = lambda sql: con.execute(sql).fetchone()[0]  # noqa: E731
     return {
         "persons_rows": q("SELECT count(*) FROM persons"),

@@ -27,6 +27,8 @@ ACCOUNT_COLS = ["person_id", "source_system", "account_id", "created_at"]
 SALE_COLS = ["sale_key", "source_system", "person_id", "sold_at", "kind", "amount_eur"]
 CONTROL_COLS = ["source_system", "sales_count", "sales_amount_eur"]
 
+AMOUNT_CENTS = {"order": (800, 280_000), "sale": (500, 280_000), "repair": (1_500, 25_000)}
+
 NIGHT1, NIGHT2, NIGHT3 = "2026-06-01", "2026-06-02", "2026-06-03"
 EXTRACTED_AT = {
     NIGHT1: "2026-06-01T02:00:00Z",
@@ -102,15 +104,24 @@ def make_persons(fake, rng, ids, counts, seen_from, seen_to, used):
             systems = sorted(rng.sample(SYSTEMS, 2), key=SYSTEMS.index)
         else:
             systems = list(SYSTEMS)
-        for system in systems:
+        opened = [random_day(rng, first_seen, seen_to) for _ in systems]
+        opened[opened.index(min(opened))] = first_seen  # a customer since their first account
+        for system, created in zip(systems, opened):
             ids.account[system] += 1
             accounts.append({
                 "person_id": pid,
                 "source_system": system,
                 "account_id": f"{ACCOUNT_PREFIX[system]}{ids.account[system]:06d}",
-                "created_at": random_day(rng, first_seen, seen_to).isoformat(),
+                "created_at": created.isoformat(),
             })
     return persons, accounts
+
+
+def sale_amount(rng, kind):
+    """Most sales are small (a tube, a helmet) and a few are a whole bike; repairs are cheaper."""
+    low, high = AMOUNT_CENTS[kind]
+    draw = rng.randint(500, 300_000)
+    return f"{Decimal(low + (high - low) * draw ** 4 // 300_000 ** 4) / 100:.2f}"
 
 
 def make_sales(rng, ids, accounts, n_webshop, n_pos_known, n_anonymous, start, end):
@@ -125,7 +136,7 @@ def make_sales(rng, ids, accounts, n_webshop, n_pos_known, n_anonymous, start, e
                 "person_id": "" if anonymous else rng.choice(buyers[system]),
                 "sold_at": random_moment(rng, start, end).strftime("%Y-%m-%dT%H:%M:%SZ"),
                 "kind": kind,
-                "amount_eur": f"{Decimal(rng.randint(500, 300_000)) / 100:.2f}",
+                "amount_eur": sale_amount(rng, kind),
             })
     raw.sort(key=lambda r: r["sold_at"])  # stable sort: ties keep generation order
     sales = []

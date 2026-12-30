@@ -1,6 +1,6 @@
 """Checks G1..G6 on the three nights and on copies tampered with inside the test.
 
-Expected results are written here by hand from SPEC sections 6 and 8; the truth files are only
+Expected results are written here by hand; the truth files are only
 used for the exact euro difference of night 2, which only the generator knows.
 """
 
@@ -62,7 +62,7 @@ def run(extract_dir, now, previous_persons=None):
         con.close()
 
 
-# --- the three nights (SPEC 8) --------------------------------------------------------
+# --- the three nights --------------------------------------------------------
 
 @pytest.mark.parametrize("night, expected", [
     (N1, []),
@@ -82,7 +82,7 @@ def test_night2_details():
     g4 = by_code(results, "G4_reconciliation")
     truth = json.loads((ROOT / "data" / "truth" / f"{N2}.json").read_text(encoding="utf-8"))
     assert g4["diff_sales"] == 12
-    assert g4["diff_eur"] == truth["reconciliation_diff_eur"] == "21222.57"
+    assert g4["diff_eur"] == truth["reconciliation_diff_eur"] == "10520.17"
     assert by_code(results, "G5_freshness")["age_hours"] == 74.0
 
 
@@ -118,7 +118,7 @@ def test_report_figures():
         assert got == values, night
 
 
-# --- each check fails on its own (SPEC 8) ---------------------------------------------
+# --- each check fails on its own ---------------------------------------------
 
 def test_g1_missing_column_fails_alone():
     d = tampered("g1_column")
@@ -180,6 +180,7 @@ def test_g5_limit_is_26_hours():
     extracted = datetime.fromisoformat("2026-06-01T02:00:00+00:00")
     assert failed(run(EXTRACTS / N1, extracted + timedelta(hours=26))) == []
     assert failed(run(EXTRACTS / N1, extracted + timedelta(hours=26, seconds=1))) == ["G5_freshness"]
+    assert failed(run(EXTRACTS / N1, extracted - timedelta(seconds=1))) == ["G5_freshness"]  # from the future
 
 
 def test_g6_persons_down_10_percent_fails_alone():

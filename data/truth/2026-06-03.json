@@ -2,11 +2,11 @@
   "accounts": 480,
   "control_totals": {
     "pos": {
-      "amount_eur": "1655050.36",
+      "amount_eur": "523108.30",
       "count": 1070
     },
     "webshop": {
-      "amount_eur": "2229793.06",
+      "amount_eur": "862950.66",
       "count": 1490
     }
   },
@@ -19,11 +19,11 @@
   "sales_anonymous": 160,
   "sales_by_system": {
     "pos": {
-      "amount_eur": "1655050.36",
+      "amount_eur": "523108.30",
       "count": 1070
     },
     "webshop": {
-      "amount_eur": "2229793.06",
+      "amount_eur": "862950.66",
       "count": 1490
     }
   },

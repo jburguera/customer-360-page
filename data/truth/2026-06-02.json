@@ -2,11 +2,11 @@
   "accounts": 450,
   "control_totals": {
     "pos": {
-      "amount_eur": "1557383.38",
+      "amount_eur": "495448.52",
       "count": 1000
     },
     "webshop": {
-      "amount_eur": "2086476.31",
+      "amount_eur": "804433.75",
       "count": 1400
     }
   },
@@ -19,7 +19,7 @@
   "extracted_at": "2026-05-30T02:00:00Z",
   "persons_rows": 301,
   "persons_unique": 300,
-  "reconciliation_diff_eur": "21222.57",
+  "reconciliation_diff_eur": "10520.17",
   "reconciliation_diff_sales": 12,
   "removed_sale_keys": [
     "S000200",
@@ -38,11 +38,11 @@
   "sales_anonymous": 150,
   "sales_by_system": {
     "pos": {
-      "amount_eur": "1557383.38",
+      "amount_eur": "495448.52",
       "count": 1000
     },
     "webshop": {
-      "amount_eur": "2065253.74",
+      "amount_eur": "793913.58",
       "count": 1388
     }
   },

@@ -2,9 +2,11 @@
 
 > **Aviso:** todos los datos de este proyecto son sintéticos, generados por el propio repositorio. No hay datos de personas ni de empresas reales. *English version: [README.en.md](README.en.md).*
 
-Una página única con la ficha de cada cliente de una empresa inventada, Ciclos Ejemplo: sus datos de contacto, sus cuentas en cada sistema y lo que ha comprado. Se genera cada noche y **solo se publica si los datos pasan ocho comprobaciones**.
+**Qué hace:** genera cada noche una página con la ficha de cada cliente de una empresa inventada, Ciclos Ejemplo (contacto, cuentas en cada sistema y compras), y **solo la publica si los datos pasan ocho comprobaciones**.
 
-Este proyecto enseña la ficha limpia que construye `customer-identity-resolution`.
+**Tecnologías:** Python, DuckDB, SQL, Jinja2, HTML y JavaScript sin librerías, pytest y GitHub Actions.
+
+**Qué demuestra:** control de calidad que bloquea una publicación mala, cuadre de ventas al céntimo, protección de datos personales y publicación sin páginas a medias.
 
 ![La página publicada, con la ficha de una persona abierta](docs/screenshot.png)
 
@@ -52,7 +54,7 @@ La regla de este proyecto: **es mejor enseñar los datos de ayer correctos que l
 | G4 | Que el número y el importe de ventas cuadren, al céntimo, con lo que dice cada sistema |
 | G5 | Que la extracción tenga menos de 26 horas |
 | G6 | Que las personas no bajen más de un 5 % respecto a la última publicación |
-| G7 | Que la página no lleve ningún documento ni teléfono entero |
+| G7 | Que la página no lleve ningún correo, documento ni teléfono entero |
 | G8 | Que la página pese menos de 5 MB |
 
 ## Cómo ejecutarlo
@@ -81,7 +83,17 @@ Otras órdenes: `make demo` (solo las tres noches), `make test`, `make screensho
 | 2026-06-02 | Noche rota: una persona repetida, 12 ventas que faltan, extracción de hace 3 días | Fallan G2, G4 y G5. **Bloqueada**: sigue puesta la página de la noche 1 |
 | 2026-06-03 | Noche normal con clientes nuevos: 320 personas, 2.560 ventas | Pasan las 8. **Publicada** |
 
-G4 detecta en la noche 2 exactamente las 12 ventas que faltan y su importe, 21.222,57 €. Todas las cifras, comprobadas contra lo esperado, están en [docs/results.md](docs/results.md), que escribe un script después de cada demo.
+G4 detecta en la noche 2 exactamente las 12 ventas que faltan y su importe, 10.520,17 €. Todas las cifras, comprobadas contra lo esperado, están en [docs/results.md](docs/results.md), que escribe un script después de cada demo.
+
+## Los tres proyectos
+
+Forman una serie sobre la misma empresa inventada, Ciclos Ejemplo. Cada uno trae sus propios datos sintéticos y funciona solo, sin necesitar a los otros.
+
+| | Proyecto | Qué hace |
+|---|---|---|
+| 1 | [customer-identity-resolution](https://github.com/jburguera/customer-identity-resolution) | Une las cuentas repetidas y crea una ficha por persona |
+| 2 | [warehouse-writeback](https://github.com/jburguera/warehouse-writeback) | Devuelve los datos corregidos a los sistemas de origen |
+| 3 | **customer-360-page** (este proyecto) | Enseña la ficha de cada cliente, si los datos de la noche son fiables |
 
 ## Límites
 
