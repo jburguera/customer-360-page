@@ -1,5 +1,4 @@
 # Runs the whole demo on every push and pull request: setup, then data, tests, demo and results.
-# Written as part of the project; it has not been run on a CI server.
 name: ci
 
 on:
